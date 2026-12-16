@@ -1,0 +1,36 @@
+name: Programming checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [improvement/batch-quality]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test board and restart
+        run: |
+          node --check script.js
+          node <<'JS'
+          const assert = require('node:assert/strict');
+          const vm = require('node:vm');
+          const fs = require('node:fs');
+          const board = {children:[], set innerHTML(v){this.children=[]}, appendChild(c){this.children.push(c)}};
+          const make = () => ({classList:{add(){},remove(){}},dataset:{},setAttribute(){},addEventListener(){},removeEventListener(){},appendChild(){}});
+          const context = {document:{getElementById:id=>id==='game-board'?board:make(),createElement:make},setTimeout:()=>1,clearTimeout(){}};
+          vm.createContext(context);
+          vm.runInContext(fs.readFileSync('script.js','utf8'),context);
+          assert.equal(board.children.length,16);
+          const counts = {};
+          for(const c of board.children) counts[c.dataset.cardValue]=(counts[c.dataset.cardValue]||0)+1;
+          assert.equal(Object.keys(counts).length,8);
+          assert.ok(Object.values(counts).every(n=>n===2));
+          vm.runInContext('restartGame()',context);
+          assert.equal(board.children.length,16);
+          JS
