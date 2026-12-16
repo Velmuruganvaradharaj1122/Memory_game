@@ -9,11 +9,12 @@ let hasFlippedCard = false;
 let lockBoard = false;
 let firstCard, secondCard;
 let matchedPairs = 0;
+let pendingTimer;
 
 // create and render the cards on the board
 function createCards() {
     // Shuffle the cards
-    const shuffledCards = shuffleArray(cardsArray);
+    const shuffledCards = shuffleArray([...cardsArray]);
 
     // Clear the board for a new game
     gameBoard.innerHTML = '';
@@ -22,6 +23,12 @@ function createCards() {
         const card = document.createElement('div');
         card.classList.add('card');
         card.dataset.cardValue = cardValue;
+        card.tabIndex = 0;
+        card.setAttribute('role', 'button');
+        card.setAttribute('aria-label', 'Hidden card');
+        card.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); card.click(); }
+        });
 
         // Create the front and back faces of the card
         const cardFront = document.createElement('div');
@@ -61,6 +68,7 @@ function flipCard() {
 
     // Add the 'flip' 
     this.classList.add('flip');
+    this.setAttribute('aria-label', this.dataset.cardValue);
 
     // Set the first or second card based on the game state
     if (!hasFlippedCard) {
@@ -99,7 +107,7 @@ function disableCards() {
 
     // Check if all pairs have been found
     if (matchedPairs === cardsArray.length / 2) {
-        setTimeout(() => {
+        pendingTimer = setTimeout(() => {
             // Replace with a custom modal or message
             const messageEl = document.getElementById('message');
             if (messageEl) {
@@ -113,9 +121,11 @@ function disableCards() {
 function unflipCards() {
     lockBoard = true;
 
-    setTimeout(() => {
+    pendingTimer = setTimeout(() => {
         firstCard.classList.remove('flip');
         secondCard.classList.remove('flip');
+        firstCard.setAttribute('aria-label', 'Hidden card');
+        secondCard.setAttribute('aria-label', 'Hidden card');
 
         // Reset the board state and unlock the board
         resetBoard();
@@ -130,6 +140,7 @@ function resetBoard() {
 
 // restart the entire game
 function restartGame() {
+    clearTimeout(pendingTimer);
     matchedPairs = 0;
     const messageEl = document.getElementById('message');
     if (messageEl) {
